@@ -1,6 +1,5 @@
 from typing import Literal, Tuple, Union
 
-import einops as E
 import torch
 from pydantic import validate_arguments
 from ionpy.nn import batch_renorm
@@ -25,10 +24,9 @@ class ChannelNorm(nn.LayerNorm):
         return self.elementwise_affine
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = E.rearrange(x, "B C ... -> B ... C")
-        super().forward(x)
-        x = E.rearrange(x, "B ... C -> B C ...")
-        return x
+        x = x.movedim(1, -1)
+        x = super().forward(x)
+        return x.movedim(-1, 1)
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}(num_features={self.num_features}, eps={self.eps}, affine={self.affine})"
